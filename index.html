@@ -1,0 +1,92 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.sql.*;
+
+public class LoginSystem extends JFrame {
+
+    // DATABASE DETAILS (EDIT IF NEEDED)
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/capstone_db";
+    private static final String DB_USER = "root";
+    private static final String DB_PASS = "";
+
+    JTextField txtUsername;
+    JPasswordField txtPassword;
+    JButton btnLogin;
+
+    public LoginSystem() {
+        setTitle("Login System");
+        setSize(350, 200);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        // PANEL
+        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        panel.add(new JLabel("Username:"));
+        txtUsername = new JTextField();
+        panel.add(txtUsername);
+
+        panel.add(new JLabel("Password:"));
+        txtPassword = new JPasswordField();
+        panel.add(txtPassword);
+
+        btnLogin = new JButton("Login");
+        panel.add(new JLabel(""));
+        panel.add(btnLogin);
+
+        add(panel);
+
+        // BUTTON ACTION
+        btnLogin.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                login();
+            }
+        });
+    }
+
+    // LOGIN METHOD
+    private void login() {
+        String username = txtUsername.getText();
+        String password = String.valueOf(txtPassword.getPassword());
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
+
+            String sql = "SELECT role FROM users WHERE username=? AND password=?";
+            PreparedStatement pst = con.prepareStatement(sql);
+            pst.setString(1, username);
+            pst.setString(2, password);
+
+            ResultSet rs = pst.executeQuery();
+
+            if (rs.next()) {
+                String role = rs.getString("role");
+                JOptionPane.showMessageDialog(this, "Login Successful!\nRole: " + role);
+
+                if (role.equalsIgnoreCase("Administrator")) {
+                    JOptionPane.showMessageDialog(this, "Welcome Admin!");
+                } else {
+                    JOptionPane.showMessageDialog(this, "Welcome User!");
+                }
+
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid Username or Password");
+            }
+
+            con.close();
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    }
+
+    // MAIN METHOD
+    public static void main(String[] args) {
+        new LoginSystem().setVisible(true);
+    }
+}
+
+
