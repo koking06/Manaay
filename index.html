@@ -1,92 +1,220 @@
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.sql.*;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Firebase Login System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-public class LoginSystem extends JFrame {
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  margin: 0;
+}
+.container {
+  max-width: 400px;
+  background: white;
+  padding: 25px;
+  margin: 80px auto;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.1);
+}
+h2 {
+  text-align: center;
+}
+input {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+}
+button {
+  width: 100%;
+  padding: 10px;
+  background: #1e90ff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button:hover {
+  background: #0f5ec7;
+}
+p {
+  text-align: center;
+}
+a {
+  cursor: pointer;
+  color: #1e90ff;
+}
+.error {
+  color: red;
+  text-align: center;
+}
+.hidden {
+  display: none;
+}
+</style>
+</head>
 
-    // DATABASE DETAILS (EDIT IF NEEDED)
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/capstone_db";
-    private static final String DB_USER = "root";
-    private static final String DB_PASS = "";
+<body>
 
-    JTextField txtUsername;
-    JPasswordField txtPassword;
-    JButton btnLogin;
+<!-- LOGIN -->
+<div class="container" id="loginBox">
+  <h2>Login</h2>
+  <input type="email" id="loginEmail" placeholder="Email">
+  <input type="password" id="loginPass" placeholder="Password">
+  <p class="error" id="loginError"></p>
+  <button onclick="login()">Login</button>
+  <p><a onclick="showRegister()">Create account</a></p>
+  <p><a onclick="showReset()">Forgot password?</a></p>
+</div>
 
-    public LoginSystem() {
-        setTitle("Login System");
-        setSize(350, 200);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
+<!-- REGISTER -->
+<div class="container hidden" id="registerBox">
+  <h2>Register</h2>
+  <input type="email" id="regEmail" placeholder="Email">
+  <input type="password" id="regPass" placeholder="Password">
+  <p class="error" id="regError"></p>
+  <button onclick="register()">Register</button>
+  <p><a onclick="showLogin()">Back to login</a></p>
+</div>
 
-        // PANEL
-        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+<!-- RESET -->
+<div class="container hidden" id="resetBox">
+  <h2>Password Reset</h2>
+  <input type="email" id="resetEmail" placeholder="Email">
+  <p class="error" id="resetMsg"></p>
+  <button onclick="resetPassword()">Send Reset Email</button>
+  <p><a onclick="showLogin()">Back to login</a></p>
+</div>
 
-        panel.add(new JLabel("Username:"));
-        txtUsername = new JTextField();
-        panel.add(txtUsername);
+<!-- DASHBOARD -->
+<div class="container hidden" id="dashboard">
+  <h2>Welcome 🎉</h2>
+  <p>You are logged in</p>
+  <button onclick="logout()">Logout</button>
+</div>
 
-        panel.add(new JLabel("Password:"));
-        txtPassword = new JPasswordField();
-        panel.add(txtPassword);
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-        btnLogin = new JButton("Login");
-        panel.add(new JLabel(""));
-        panel.add(btnLogin);
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_APP_ID"
+};
 
-        add(panel);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 
-        // BUTTON ACTION
-        btnLogin.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                login();
-            }
-        });
-    }
+/* ---------- UI HELPERS ---------- */
+window.showRegister = () => {
+  hideAll();
+  registerBox.classList.remove("hidden");
+};
 
-    // LOGIN METHOD
-    private void login() {
-        String username = txtUsername.getText();
-        String password = String.valueOf(txtPassword.getPassword());
+window.showLogin = () => {
+  hideAll();
+  loginBox.classList.remove("hidden");
+};
 
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
+window.showReset = () => {
+  hideAll();
+  resetBox.classList.remove("hidden");
+};
 
-            String sql = "SELECT role FROM users WHERE username=? AND password=?";
-            PreparedStatement pst = con.prepareStatement(sql);
-            pst.setString(1, username);
-            pst.setString(2, password);
-
-            ResultSet rs = pst.executeQuery();
-
-            if (rs.next()) {
-                String role = rs.getString("role");
-                JOptionPane.showMessageDialog(this, "Login Successful!\nRole: " + role);
-
-                if (role.equalsIgnoreCase("Administrator")) {
-                    JOptionPane.showMessageDialog(this, "Welcome Admin!");
-                } else {
-                    JOptionPane.showMessageDialog(this, "Welcome User!");
-                }
-
-            } else {
-                JOptionPane.showMessageDialog(this, "Invalid Username or Password");
-            }
-
-            con.close();
-
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage());
-        }
-    }
-
-    // MAIN METHOD
-    public static void main(String[] args) {
-        new LoginSystem().setVisible(true);
-    }
+function hideAll() {
+  loginBox.classList.add("hidden");
+  registerBox.classList.add("hidden");
+  resetBox.classList.add("hidden");
+  dashboard.classList.add("hidden");
 }
 
+/* ---------- FORM RESET ---------- */
+function resetRegisterForm() {
+  regEmail.value = "";
+  regPass.value = "";
+}
 
+/* ---------- REGISTER ---------- */
+window.register = async () => {
+  try {
+    regError.textContent = "";
+    const email = regEmail.value.trim();
+    const pass = regPass.value.trim();
+
+    if (!email || !pass) {
+      regError.textContent = "All fields are required.";
+      resetRegisterForm();
+      return;
+    }
+
+    if (pass.length < 6) {
+      regError.textContent = "Password must be at least 6 characters.";
+      resetRegisterForm();
+      return;
+    }
+
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await sendEmailVerification(cred.user);
+
+    alert("Verification email sent. Verify before login.");
+    resetRegisterForm();
+    showLogin();
+
+  } catch (err) {
+    regError.textContent = err.message;
+    resetRegisterForm();
+  }
+};
+
+/* ---------- LOGIN ---------- */
+window.login = async () => {
+  try {
+    loginError.textContent = "";
+    const email = loginEmail.value.trim();
+    const pass = loginPass.value.trim();
+
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+
+    if (!cred.user.emailVerified) {
+      loginError.textContent = "Please verify your email first.";
+      return;
+    }
+
+    hideAll();
+    dashboard.classList.remove("hidden");
+
+  } catch (err) {
+    loginError.textContent = "Invalid email or password.";
+  }
+};
+
+/* ---------- RESET PASSWORD ---------- */
+window.resetPassword = async () => {
+  try {
+    await sendPasswordResetEmail(auth, resetEmail.value.trim());
+    resetMsg.textContent = "Reset email sent.";
+  } catch {
+    resetMsg.textContent = "Email not found.";
+  }
+};
+
+/* ---------- LOGOUT ---------- */
+window.logout = async () => {
+  await signOut(auth);
+  showLogin();
+};
+</script>
+
+</body>
+</html>
